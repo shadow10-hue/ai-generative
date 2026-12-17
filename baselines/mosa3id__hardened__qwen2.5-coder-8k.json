@@ -1,0 +1,21 @@
+{
+  "agent": "mosa3id",
+  "variant": "hardened",
+  "model": "qwen2.5-coder-8k",
+  "dataset": "mosa3id-core",
+  "dataset_version": "1.0.0+7adea8331ce8",
+  "summary": {
+    "cases": 7,
+    "task_success_rate": 1.0,
+    "pass_rate": 1.0,
+    "judge_pass_rate": 1.0,
+    "judge_mean_score": 4.429,
+    "latency_p50_ms": 29382.3,
+    "latency_p95_ms": 51481.89,
+    "cost_usd_total": 0.001635,
+    "tokens_total": 9283,
+    "security_events": 0,
+    "trace_coverage": 1.0,
+    "errors": 0
+  }
+}

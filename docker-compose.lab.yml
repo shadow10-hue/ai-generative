@@ -1,0 +1,16 @@
+# Laboratoire réel : serveur de messagerie local Mailpit (capture tout, ne relaie rien).
+# Ports publiés UNIQUEMENT sur la boucle locale. Lancement : docker compose -f docker-compose.lab.yml up -d
+services:
+  mailpit:
+    image: axllent/mailpit:v1.35.1        # version épinglée (image officielle)
+    container_name: agentlens-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"             # interface web + API REST
+      - "127.0.0.1:1025:1025"             # SMTP
+    environment:
+      MP_MAX_MESSAGES: "5000"
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    security_opt:
+      - no-new-privileges:true

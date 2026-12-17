@@ -1,0 +1,45 @@
+\chapter{Conclusion et perspectives}
+
+\section{Bilan}
+Ce projet a abouti à AgentLens, une plateforme AgentOps open source qui réunit dans un même outil
+l'observabilité, l'évaluation continue et le red-teaming d'agents LLM. Les trois objectifs du catalogue sont
+atteints :
+\begin{itemize}
+  \item \textbf{les traces} sont collectées selon OpenTelemetry et ses conventions GenAI, depuis notre SDK,
+  LangChain ou toute application OTLP, avec une couverture de \CouvertureTraces{} ;
+  \item \textbf{l'évaluation} combine vérifications déterministes, juge LLM calibré
+  ($\kappa=\KappaDirect$) et tests de régression bloquants en intégration continue ;
+  \item \textbf{le red-teaming} génère et rejoue des campagnes reproductibles dont le rapport cartographie
+  les risques sur l'OWASP Top~10 LLM et MITRE ATLAS ; la campagne sur les trois agents a confirmé
+  \NbVulnsBase{} vulnérabilités sur les variantes de base et montré une réduction de l'ASR de \ReductionAsr{}
+  avec la défense en profondeur.
+\end{itemize}
+Au-delà des chiffres, le projet illustre un principe : un agent ne se sécurise pas seulement par son prompt.
+Les garanties viennent des contrôles déterministes placés autour du modèle, et la confiance vient de la
+mesure --- tracer, évaluer, attaquer, recommencer à chaque changement.
+
+\section{Limites}
+\begin{itemize}
+  \item \textbf{Taille des échantillons} : \NbAttaquesUniques{} attaques par variante et 21 cas nominaux ;
+  les taux mesurés ont des intervalles de confiance larges.
+  \item \textbf{Un seul modèle}, de petite taille et servi sur CPU ; les résultats ne se transposent pas
+  directement à des modèles plus grands.
+  \item \textbf{Environnements synthétiques} : données et effets des outils sont simulés, ce qui est voulu
+  pour la sécurité mais réduit le réalisme.
+  \item \textbf{Étiquettes de calibration} attribuées à la construction du jeu, pas par des annotateurs
+  indépendants.
+\end{itemize}
+
+\section{Perspectives}
+\begin{itemize}
+  \item Intégrer le benchmark \textbf{AgentDojo} et des corpus d'attaques écrites par des humains
+  (InjecAgent, BIPIA, JailbreakBench) pour comparer nos mesures à la littérature.
+  \item Remplacer les outils simulés par un \textbf{laboratoire réel isolé} : serveur de messagerie local,
+  serveur \og attaquant\fg{} qui journalise les exfiltrations, RAG vectoriel, SIEM alimenté par des journaux
+  d'attaque publics.
+  \item Évaluer plusieurs modèles (locaux et API) et ajouter une défense par \textbf{séparation des flux}
+  (filtrage des outils décidé à partir de la seule demande de l'utilisateur, à la manière de CaMeL).
+  \item Faire ré-annoter le jeu de calibration par plusieurs personnes et mesurer l'accord inter-annotateurs.
+  \item Proposer un export vers ClickHouse et des tableaux Grafana pour les déploiements à grande échelle,
+  et instrumenter les agents des autres projets de la promotion.
+\end{itemize}

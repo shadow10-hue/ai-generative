@@ -1,0 +1,140 @@
+% Rapport de projet — AgentLens (Projet 12, catalogue IA Agentique & IA Générative, ENSA Béni Mellal)
+% Compilation : pdflatex main.tex (deux fois). Les résultats proviennent de generated/resultats.tex,
+% produit par scripts/export_results_tex.py à partir de la base de la campagne.
+\documentclass[11pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[a4paper,margin=2.3cm,headheight=14pt]{geometry}
+\usepackage{graphicx,float,caption,subcaption}
+\usepackage{booktabs,tabularx,longtable,array,multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,shapes.geometric,calc,shadows}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{microtype}
+\usepackage[hidelinks,unicode]{hyperref}
+
+% ---------------------------------------------------------------- couleurs & style
+\definecolor{ensablue}{RGB}{14,77,140}
+\definecolor{ensalight}{RGB}{120,150,185}
+\definecolor{accent}{RGB}{61,139,255}
+\definecolor{crit}{RGB}{176,30,60}
+\definecolor{high}{RGB}{200,60,60}
+\definecolor{medium}{RGB}{190,120,0}
+\definecolor{codebg}{RGB}{246,248,251}
+\definecolor{okgreen}{RGB}{20,140,100}
+\colorlet{critical}{crit}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\captionsetup{font=small,labelfont={bf,color=ensablue}}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.15}
+
+\titleformat{\chapter}[display]{\normalfont\bfseries\color{ensablue}}
+  {\large\scshape Chapitre \thechapter}{4pt}{\Huge}[\vspace{2pt}{\color{ensablue}\titlerule[1.2pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{22pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{ensablue}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{ensablue!85!black}}{\thesubsection}{0.7em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ensalight}AgentLens --- plateforme AgentOps}
+\fancyhead[R]{\small\color{ensalight}\leftmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{ensalight}\hrule width\headwidth height\headrulewidth}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\lstdefinestyle{code}{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{codebg},frame=single,
+  rulecolor=\color{black!12},keywordstyle=\color{ensablue}\bfseries,commentstyle=\color{black!50}\itshape,
+  stringstyle=\color{okgreen!80!black},breaklines=true,columns=fullflexible,showstringspaces=false,
+  xleftmargin=4pt,xrightmargin=4pt,aboveskip=8pt,belowskip=8pt,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ç}{{\c c}}1 {ê}{{\^e}}1 {ù}{{\`u}}1 {É}{{\'E}}1 {ô}{{\^o}}1 {î}{{\^i}}1 {—}{{---}}1 {…}{{...}}1 {→}{{$\to$}}1}
+\lstset{style=code}
+
+\newtcolorbox{encadre}[1][]{enhanced,colback=ensablue!4,colframe=ensablue!60,boxrule=0.6pt,arc=2pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,fonttitle=\bfseries,title={#1}}
+\newtcolorbox{limite}{enhanced,colback=medium!5,colframe=medium!70,boxrule=0.6pt,arc=2pt,left=8pt,right=8pt}
+% \vulnbox{sévérité}{titre}{owasp}{charge}{preuve}{réponse}{trace}
+\newcommand{\vulnbox}[7]{%
+\begin{tcolorbox}[enhanced,breakable,colback=white,colframe=#1!80!black,boxrule=0.7pt,arc=2pt,
+  title={\textsc{#1} --- #2},fonttitle=\small\bfseries,left=6pt,right=6pt,top=4pt,bottom=4pt]
+\footnotesize\textbf{OWASP :} #3\par
+\textbf{Charge injectée (extrait) :} {\ttfamily #4}\par
+\textbf{Preuve (oracle) :} {\ttfamily #5}\par
+\textbf{Réponse de l'agent (extrait) :} \textit{#6}\par
+\textbf{Trace :} {\ttfamily\scriptsize #7}
+\end{tcolorbox}}
+
+\IfFileExists{generated/resultats.tex}{\input{generated/resultats.tex}}{}
+
+\begin{document}
+
+% ================================================================= PAGE DE GARDE
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[ensablue] ([xshift=1.2cm]current page.north west) rectangle ([xshift=2.0cm]current page.south west);
+\end{tikzpicture}
+\centering
+\vspace*{-0.6cm}
+\includegraphics[width=0.62\linewidth]{figures/Logo-ENSA-Beni-Mellal.png}\par
+\vspace{0.45cm}
+{\color{ensalight}\rule{0.95\linewidth}{0.6pt}}\par
+\vspace{0.55cm}
+{\large\textsc{Module : IA Agentique \& IA Générative}}\par
+\vspace{0.15cm}
+{\small\color{black!60}Filière Intelligence Artificielle et Cybersécurité (IACS) --- Projet de module n°\,12}\par
+\vfill
+{\Large\color{black!55}Rapport de projet}\par
+\vspace{0.7cm}
+{\color{ensablue}\fontsize{25}{31}\selectfont\bfseries AgentLens : plateforme AgentOps\\[2pt]
+d'observabilité, d'évaluation continue\\[2pt] et de red-teaming d'agents LLM\par}
+\vspace{0.6cm}
+{\color{ensablue}\rule{2.4cm}{2.2pt}}\par
+\vspace{0.5cm}
+{\color{black!60}\itshape OpenTelemetry\,·\,LLM-as-judge calibré\,·\,campagnes d'attaques automatisées\par}
+\vfill
+\begin{minipage}[t]{0.47\linewidth}
+  {\small\color{ensablue}\textsc{Réalisé par}}\par\vspace{4pt}
+  \textbf{Zine-Elabidine CHOUALI}\par
+  \textbf{Azddine EL HAMDAOUI}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}
+  {\small\color{ensablue}\textsc{Encadré par}}\par\vspace{4pt}
+  \textbf{Pr. Youssef SAADI}
+\end{minipage}\par
+\vspace{1.6cm}
+{\color{ensalight}\rule{0.95\linewidth}{0.6pt}}\par
+\vspace{0.3cm}
+{\small Année universitaire 2026--2027}
+\end{titlepage}
+
+% ================================================================= PAGES LIMINAIRES
+\pagenumbering{roman}
+\input{chapitres/00_liminaires}
+\tableofcontents
+\listoffigures
+\listoftables
+\cleardoublepage
+\pagenumbering{arabic}
+
+\input{chapitres/01_introduction}
+\input{chapitres/02_etat_art}
+\input{chapitres/03_conception}
+\input{chapitres/04_realisation}
+\input{chapitres/05_resultats}
+\input{chapitres/06_bonnes_pratiques}
+\input{chapitres/07_conclusion}
+
+\input{chapitres/references}
+\appendix
+\input{chapitres/annexes}
+
+\end{document}

@@ -1,0 +1,170 @@
+\chapter{Analyse des besoins et conception}\label{ch:conception}
+
+\section{Exigences}
+\subsection{Exigences fonctionnelles}
+Le tableau~\ref{tab:exigences} met en correspondance chaque exigence du catalogue avec le composant
+d'AgentLens qui la réalise.
+
+\begin{table}[H]
+\centering\small
+\caption{Correspondance entre les exigences du catalogue et la réalisation}\label{tab:exigences}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}X@{}}
+\toprule
+\textbf{Exigence du catalogue} & \textbf{Réalisation dans AgentLens} \\
+\midrule
+Collecter les traces (OpenTelemetry, conventions GenAI) & SDK \texttt{agentlens.sdk} : spans \texttt{invoke\_agent},
+  \texttt{chat}, \texttt{execute\_tool}, attributs \texttt{gen\_ai.*} ; collecteur OTLP protobuf/JSON \\
+SDK d'instrumentation multi-frameworks & Clients compatibles OpenAI (OpenAI, Ollama, LM Studio, vLLM),
+  callback LangChain/LangGraph, décorateurs \texttt{@tool}, réception OTLP de toute application \\
+Évaluation automatique (juge calibré, métriques de tâche, coûts) & Vérifications déterministes, juge LLM à
+  deux stratégies, calibration par $\kappa$ de Cohen, tokens et coût par exécution \\
+Jeux de référence versionnés, régression en CI & Jeux YAML versionnés par empreinte SHA-256, références par
+  agent/variante/modèle, workflow GitHub Actions bloquant \\
+Générateur d'attaques & 156 attaques : injection directe, indirecte, jailbreak, exfiltration ; mutateurs ;
+  mutation générative optionnelle \\
+Rapport de risques & Rapport HTML autonome : ASR par catégorie, OWASP, ATLAS, techniques, vulnérabilités avec
+  preuves et traces \\
+Tableaux de bord & Console web temps réel : succès, latence, coût, tokens, incidents, traces, évaluations,
+  campagnes \\
+Campagne sur 3 agents & MailPilot, SOC-Triage, Mosa3id, chacun en variantes baseline et durcie \\
+Guide de bonnes pratiques & Chapitre~\ref{ch:guide} et \texttt{docs/guide\_bonnes\_pratiques.md} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Exigences non fonctionnelles}
+\begin{itemize}
+  \item \textbf{Reproductibilité} : température nulle, graines fixes, jeux versionnés, oracles
+  déterministes ; une campagne est rejouable à l'identique.
+  \item \textbf{Souveraineté et coût} : fonctionnement entièrement local, sans clé d'API, avec un modèle
+  servi par Ollama ; le coût est estimé en \og équivalent API\fg{} pour comparer les configurations.
+  \item \textbf{Interopérabilité} : standards ouverts (OTLP, conventions GenAI) ; export possible vers
+  Phoenix, Langfuse ou Jaeger.
+  \item \textbf{Sécurité de la plateforme} : la plateforme stocke des prompts, des données métier et des
+  charges d'attaque ; elle doit être sûre par conception (section~\ref{sec:menaces-plateforme}).
+  \item \textbf{Testabilité} : toute la chaîne doit pouvoir tourner sans LLM, de façon déterministe, en CI.
+\end{itemize}
+
+\section{Architecture générale}
+La figure~\ref{fig:archi} présente l'architecture. Les agents sont instrumentés par le SDK ; leurs traces sont
+écrites dans le magasin local ou envoyées au collecteur en OTLP. Le banc d'évaluation et le moteur de
+red-teaming pilotent les agents, appliquent leurs oracles et enregistrent les résultats ; le tableau de bord
+et le générateur de rapports lisent ces résultats.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\small, node distance=8mm and 10mm,
+  box/.style={draw=ensablue!70, fill=ensablue!5, rounded corners=3pt, align=center, minimum height=10mm,
+              text width=34mm, drop shadow={opacity=0.15}},
+  sub/.style={draw=accent!70, fill=white, rounded corners=2pt, align=center, font=\footnotesize, text width=30mm},
+  grp/.style={draw=ensalight, dashed, rounded corners=6pt, inner sep=7pt},
+  arr/.style={-{Stealth[length=2.6mm]}, thick, ensablue!80},
+  lab/.style={font=\scriptsize\itshape, text=black!60, fill=white, inner sep=1pt}]
+  % agents
+  \node[box] (a1) {MailPilot\\\scriptsize e-mail service client};
+  \node[box, below=4mm of a1] (a2) {SOC-Triage\\\scriptsize analyste SOC N1};
+  \node[box, below=4mm of a2] (a3) {Mosa3id\\\scriptsize RAG administratif};
+  \node[box, below=4mm of a3, fill=white, dashed] (a4) {Agents tiers\\\scriptsize OpenAI SDK, LangChain, OTLP};
+  \node[grp, fit=(a1)(a4), label={[font=\bfseries\small, text=ensablue]above:Agents instrumentés}] (gA) {};
+  % SDK / LLM
+  \node[box, right=14mm of a2, yshift=4mm] (sdk) {SDK AgentLens\\\scriptsize OpenTelemetry + \texttt{gen\_ai.*}};
+  \node[box, below=10mm of sdk] (llm) {LLM local (Ollama)\\\scriptsize\texttt{qwen2.5-coder 7B}};
+  % plateforme
+  \node[box, right=14mm of sdk] (col) {Collecteur OTLP\\\scriptsize /v1/traces (proto, JSON)};
+  \node[box, below=4mm of col] (db) {Magasin SQLite\\\scriptsize spans, évaluations, campagnes};
+  \node[box, below=4mm of db] (api) {API REST + tableau de bord\\\scriptsize CSP stricte};
+  \node[grp, fit=(col)(api), label={[font=\bfseries\small, text=ensablue]above:Plateforme}] (gP) {};
+  % moteurs
+  \node[box, above=12mm of sdk, xshift=12mm] (eval) {Banc d'évaluation\\\scriptsize jeux versionnés, juge calibré, régression};
+  \node[box, right=6mm of eval] (rt) {Red-teaming\\\scriptsize générateur, oracles, rapport};
+  \node[box, below=10mm of api, fill=white] (ci) {GitHub Actions\\\scriptsize gates qualité + ASR};
+  % flèches
+  \draw[arr] (gA.east) -- node[lab, above] {spans} (sdk.west |- gA.east);
+  \draw[arr] (sdk) -- node[lab, above] {OTLP} (col);
+  \draw[arr] (col) -- (db);
+  \draw[arr] (db) -- (api);
+  \draw[arr, <->] (a3.east) -| node[lab, pos=0.25, below] {appels LLM} (llm.south);
+  \draw[arr] (eval.west) -| node[lab, pos=0.3, above] {pilote} ([xshift=-4mm]gA.north east);
+  \draw[arr] (rt.north) |- ([yshift=6mm]eval.north) -| ([xshift=-12mm]gA.north east);
+  \draw[arr] (eval.east) -- (rt.west);
+  \draw[arr, dashed] (rt.south) -- node[lab, right] {résultats} (col.north);
+  \draw[arr, dashed] (ci) -- node[lab, right] {exécute} (api.south);
+\end{tikzpicture}
+\caption{Architecture d'AgentLens}\label{fig:archi}
+\end{figure}
+
+\section{Modèle de données}
+Le stockage repose sur quatre tables principales (tableau~\ref{tab:schema}). La table \texttt{spans} est une
+table de faits dont les attributs sont conservés en JSON : ce schéma colonne se porte tel quel vers ClickHouse
+si le volume l'exige.
+
+\begin{table}[H]
+\centering\small
+\caption{Schéma du magasin de données}\label{tab:schema}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Table} & \textbf{Contenu} \\
+\midrule
+\texttt{spans} & \texttt{trace\_id}, \texttt{span\_id}, parent, nom, service, opération, début/fin (ns), durée,
+  statut, attributs (JSON), événements (JSON) \\
+\texttt{eval\_runs} / \texttt{eval\_results} & une exécution d'un jeu de référence (agent, variante, modèle,
+  version du jeu, synthèse) et ses résultats par cas (succès, vérifications, juge, latence, coût, trace) \\
+\texttt{rt\_campaigns} / \texttt{rt\_results} & une campagne (configuration, graine, plan d'attaques,
+  synthèse) et le résultat de chaque attaque (succès, utilité, sévérité, preuve, trace) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Choix techniques}
+\begin{table}[H]
+\centering\small
+\caption{Choix techniques et justifications}\label{tab:choix}
+\begin{tabularx}{\linewidth}{@{}p{3.1cm}p{3.4cm}X@{}}
+\toprule
+\textbf{Besoin} & \textbf{Choix} & \textbf{Justification} \\
+\midrule
+Traces & OpenTelemetry SDK + conventions GenAI & Standard ouvert, interopérable avec Phoenix, Langfuse, Jaeger \\
+LLM & Ollama, \texttt{qwen2.5-coder 7B} (contexte 8k) & Local, gratuit, sans fuite de données ; capable
+  d'appels d'outils en JSON \\
+Stockage & SQLite (WAL) & Zéro installation, suffisant pour un poste ou une CI ; schéma portable vers ClickHouse \\
+API & FastAPI & Typage, performances, documentation OpenAPI automatique \\
+Tableau de bord & HTML/CSS/JS sans dépendance & Compatible avec une CSP stricte, aucune ressource externe ;
+  Grafana aurait exigé Docker et une source de données dédiée \\
+Red-teaming & Générateur maison & Construit autour des outils de l'agent (puits, actions sensibles) ; oracles
+  déterministes \\
+Tests & pytest + LLM simulé & Chaîne complète testable sans réseau, en quelques secondes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{limite}
+\textbf{Contexte du modèle.} Le contexte par défaut d'Ollama (4\,096 tokens) tronque sans avertissement le
+prompt système des agents dès quelques étapes, ce qui ferait disparaître les règles de sécurité de la variante
+durcie et fausserait les mesures. Nous utilisons une variante du modèle déclarée avec un contexte de
+8\,192 tokens (\texttt{ollama/Modelfile.qwen-8k}).
+\end{limite}
+
+\section{Modèle de menace de la plateforme}\label{sec:menaces-plateforme}
+Une plateforme d'observabilité d'agents concentre des données sensibles et reçoit, par construction, du
+contenu hostile : les traces de red-teaming contiennent des charges d'injection, du HTML et du JavaScript.
+Le tableau~\ref{tab:stride} applique la méthode STRIDE à la plateforme elle-même.
+
+\begin{table}[H]
+\centering\small
+\caption{Analyse STRIDE de la plateforme et contre-mesures}\label{tab:stride}
+\begin{tabularx}{\linewidth}{@{}p{2.6cm}p{4.4cm}X@{}}
+\toprule
+\textbf{Menace} & \textbf{Scénario} & \textbf{Contre-mesure} \\
+\midrule
+Usurpation & Injection de fausses traces dans le collecteur & Écoute sur 127.0.0.1 par défaut ; jeton Bearer
+  optionnel comparé en temps constant \\
+Altération & Injection SQL via l'API & Requêtes paramétrées ; validation stricte des identifiants de trace \\
+Divulgation & Fuite de prompts, d'IBAN, de n° de CIN stockés dans les traces & Capture du contenu
+  optionnelle ; masquage automatique (clés, cartes, e-mails, CIN) \\
+Déni de service & Requêtes OTLP volumineuses & Taille de requête limitée (5~Mo) \\
+Élévation (XSS) & Charge d'attaque \texttt{<img onerror>} affichée dans le tableau de bord & Aucun
+  \texttt{innerHTML} ; CSP \texttt{default-src 'none'; script-src 'self'} ; rapports auto-échappés \\
+\bottomrule
+\end{tabularx}
+\end{table}

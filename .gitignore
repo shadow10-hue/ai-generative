@@ -1,0 +1,45 @@
+# Environnements et caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Secrets locaux (voir .env.example)
+.env
+.env.*
+!.env.example
+
+# Données d'exécution : bases SQLite, caches d'embeddings, corpus bruts téléchargés, journaux AgentDojo
+data/
+
+# Rapports intermédiaires de CI
+reports/ci_*
+reports/nightly_*
+reports/lab/logs/*.tmp
+
+# Compilation LaTeX (on versionne les sources .tex, pas les artefacts)
+docs/rapport/*.aux
+docs/rapport/*.log
+docs/rapport/*.out
+docs/rapport/*.toc
+docs/rapport/*.lof
+docs/rapport/*.lot
+docs/rapport/*.fls
+docs/rapport/*.fdb_latexmk
+docs/rapport/*.synctex.gz
+docs/rapport/build.log
+
+# Vidéos brutes (seule la version MP4 compressée de docs/demo/ est versionnée)
+*.webm
+
+# Système / éditeurs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

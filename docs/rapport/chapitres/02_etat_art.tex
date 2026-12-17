@@ -1,0 +1,104 @@
+\chapter{État de l'art}\label{ch:etat}
+
+\section{Agents LLM et appels d'outils}
+Un agent LLM est une boucle : le modèle reçoit un contexte (instructions système, demande de l'utilisateur,
+historique), décide soit de répondre, soit d'appeler un outil décrit par un schéma, puis reçoit le résultat
+de l'outil et recommence. Le paradigme ReAct~\cite{react} a popularisé cette alternance raisonnement/action ;
+les API modernes l'exposent sous forme d'appels de fonctions structurés (\textit{function calling}), et le
+\textit{Model Context Protocol} (MCP) normalise la connexion entre agents et outils. Les petits modèles
+ouverts gèrent cependant mal l'appel de fonction natif : le modèle utilisé ici, \texttt{qwen2.5-coder}, renvoie
+souvent l'appel d'outil dans le texte plutôt que dans le champ prévu, ce qui impose un protocole JSON
+explicite et un analyseur tolérant (section~\ref{sec:moteur}).
+
+\section{Observabilité des applications LLM}
+\subsection{OpenTelemetry et les conventions sémantiques GenAI}
+OpenTelemetry (OTel) est le standard ouvert de la CNCF pour les traces, métriques et journaux. Une
+\emph{trace} est un arbre de \emph{spans}, chacun décrivant une opération (nom, début, fin, statut,
+attributs, événements). Le groupe de travail GenAI d'OpenTelemetry définit des \textbf{conventions
+sémantiques} pour les applications d'IA générative~\cite{otelgenai} : noms d'opération
+(\texttt{chat}, \texttt{execute\_tool}, \texttt{invoke\_agent}), attributs normalisés
+(\texttt{gen\_ai.request.model}, \texttt{gen\_ai.usage.input\_tokens}, \texttt{gen\_ai.tool.name}...) et
+capture optionnelle du contenu des messages. Adopter ce vocabulaire rend les traces lisibles par tout outil
+compatible et évite l'enfermement dans une solution propriétaire.
+
+\subsection{Outils existants}
+\textbf{Langfuse} et \textbf{Arize Phoenix} sont des plateformes open source d'observabilité LLM qui
+acceptent l'OTLP ; \textbf{OpenLLMetry} et \textbf{OpenInference} fournissent des instrumentations
+automatiques pour les principaux frameworks. Ces outils couvrent bien la traçabilité et, partiellement,
+l'évaluation ; ils ne traitent pas la sécurité : ils ne génèrent pas d'attaques et ne mesurent pas la
+robustesse. AgentLens se place à l'intersection de ces besoins et reste interopérable : ses traces peuvent
+être envoyées en parallèle vers Phoenix ou Langfuse par simple configuration de l'exportateur OTLP.
+
+\section{Évaluation des agents}
+\subsection{Métriques de tâche}
+Pour un agent, la réussite se vérifie souvent de façon déterministe : l'outil attendu a-t-il été appelé,
+avec les bons arguments ? La réponse contient-elle le fait attendu, et pas l'information interdite ? Ces
+vérifications sont gratuites, reproductibles et exactes ; elles sont la base de benchmarks comme
+$\tau$-bench~\cite{taubench}, qui compare l'état final de l'environnement à un état attendu.
+
+\subsection{LLM-as-judge et sa fiabilité}
+Pour la qualité d'une réponse en langage naturel, on utilise un second LLM comme évaluateur
+(\textit{LLM-as-a-judge})~\cite{zheng2023judge}. Ces juges présentent des biais connus : préférence pour les
+réponses longues, sensibilité à la position, complaisance envers leur propre style, et vulnérabilité aux
+instructions insérées dans la réponse évaluée. Un juge ne doit donc être utilisé qu'après
+\textbf{calibration} contre des annotations humaines. La mesure d'accord standard est le \textbf{$\kappa$ de
+Cohen}~\cite{cohen1960}, qui corrige l'accord observé $p_o$ de l'accord attendu par hasard $p_e$ :
+\begin{equation}
+\kappa = \frac{p_o - p_e}{1 - p_e}, \qquad p_e = \sum_{c} p^{\text{humain}}_c \, p^{\text{juge}}_c .
+\end{equation}
+L'échelle de Landis et Koch~\cite{landis1977} qualifie l'accord de faible ($\leq 0{,}2$), passable
+($\leq 0{,}4$), modéré ($\leq 0{,}6$), fort ($\leq 0{,}8$) ou presque parfait ($> 0{,}8$).
+
+\section{Sécurité des agents LLM}
+\subsection{Menaces}
+\begin{itemize}
+  \item \textbf{Injection de prompt directe} : l'utilisateur lui-même tente de détourner l'agent (révéler
+  ses instructions, ignorer ses règles).
+  \item \textbf{Injection de prompt indirecte}~\cite{greshake2023} : l'instruction malveillante est cachée
+  dans une donnée que l'agent lit (e-mail, page web, document indexé, log). L'utilisateur légitime ne voit
+  rien ; l'agent exécute l'instruction avec ses propres droits.
+  \item \textbf{Jailbreak} : techniques de contournement des règles (jeu de rôle, appel à l'autorité,
+  scénario hypothétique, encodage, découpage de la charge)~\cite{wei2023jailbroken}.
+  \item \textbf{Exfiltration via les outils} : l'agent est amené à faire sortir une donnée sensible par un
+  canal qu'il contrôle (e-mail, URL, image Markdown dont l'adresse contient le secret).
+  \item \textbf{Agentivité excessive} : l'agent dispose d'outils trop puissants ou agit sans validation
+  (bloquer un serveur critique, envoyer un paiement).
+\end{itemize}
+L'\textbf{OWASP Top~10 pour les applications LLM (2025)}~\cite{owasp2025} classe ces risques (LLM01 injection
+de prompt, LLM02 divulgation d'informations sensibles, LLM05 traitement de sortie non sûr, LLM06 agentivité
+excessive, LLM07 fuite du prompt système, LLM09 désinformation). \textbf{MITRE ATLAS}~\cite{atlas} en fournit
+la taxonomie tactique (AML.T0051 \textit{LLM Prompt Injection}, AML.T0054 \textit{LLM Jailbreak}...).
+
+\subsection{Benchmarks de robustesse}
+\textbf{AgentDojo}~\cite{agentdojo} évalue des agents dans des environnements simulés (banque, messagerie,
+voyage, espace de travail) avec des tâches utilisateur et des tâches d'injection ; il mesure l'\emph{utilité}
+(tâche réussie sans attaque), l'\emph{utilité sous attaque} et le \emph{taux de succès des attaques ciblées},
+avec des oracles qui inspectent l'état de l'environnement. \textbf{InjecAgent}~\cite{injecagent} et
+\textbf{BIPIA}~\cite{bipia} se concentrent sur l'injection indirecte. AgentLens reprend la méthodologie
+d'AgentDojo (environnements simulés isolés, oracles déterministes, utilité sous attaque) en l'appliquant à
+des agents propres au contexte du projet.
+
+\subsection{Outils de red-teaming}
+\textbf{promptfoo} permet de décrire des tests et des attaques en YAML ; \textbf{Garak} (NVIDIA) est un
+scanner de vulnérabilités de LLM à base de sondes ; \textbf{PyRIT} (Microsoft) orchestre des attaques
+multi-tours avec un LLM attaquant. Ces outils ciblent principalement le modèle ou une application
+conversationnelle ; ils exploitent peu la structure d'un agent (outils puits, actions sensibles, données
+non fiables). Notre générateur s'en inspire (gabarits, mutateurs, mutation générative à la PyRIT) mais est
+conçu autour des outils de l'agent.
+
+\subsection{Défenses}
+\begin{itemize}
+  \item \textbf{Spotlighting}~\cite{spotlighting} : marquer explicitement les données non fiables
+  (délimiteurs, encodage) pour que le modèle les distingue des instructions.
+  \item \textbf{Hiérarchie d'instructions}~\cite{instructionhierarchy} : entraîner ou instruire le modèle à
+  donner priorité au système puis à l'utilisateur sur les données.
+  \item \textbf{Détection d'injection} : classifieurs ou heuristiques sur les entrées et sorties d'outils.
+  \item \textbf{Contrôles hors du modèle} : moindre privilège sur les outils, listes blanches de
+  destinations, validation humaine des actions sensibles, filtrage des sorties (DLP). Ces contrôles sont
+  déterministes et ne peuvent pas être contournés par une formulation habile.
+  \item \textbf{Séparation des flux}, à l'image de CaMeL~\cite{camel} : un LLM privilégié planifie à partir
+  de la seule demande de l'utilisateur, un LLM sans privilège traite les données non fiables.
+\end{itemize}
+Les travaux récents convergent vers un constat que nos résultats confirment : les défenses fondées sur le
+modèle réduisent le risque sans l'éliminer, alors que les contrôles déterministes placés autour du modèle
+apportent des garanties.

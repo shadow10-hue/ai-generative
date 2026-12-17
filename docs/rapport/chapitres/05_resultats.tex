@@ -1,0 +1,118 @@
+\chapter{Expérimentation et résultats}\label{ch:resultats}
+
+\newcommand{\figres}[3]{%
+\begin{figure}[H]\centering
+\IfFileExists{figures/#1}{\includegraphics[width=#3\linewidth]{figures/#1}}%
+{\fbox{\parbox{0.8\linewidth}{\centering\vspace{1.5cm}Figure \texttt{\detokenize{#1}}\vspace{1.5cm}}}}
+\caption{#2}\label{fig:#1}\end{figure}}
+
+\section{Protocole expérimental}
+\begin{table}[H]
+\centering\small
+\caption{Conditions expérimentales}\label{tab:protocole}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Matériel & AMD Ryzen 7 PRO 5850U (8 cœurs), 15~Go de RAM, inférence sur CPU uniquement \\
+Modèle & \texttt{\ModeleLLM} : Qwen2.5-Coder 7B, quantification Q4\_K\_M, servi par Ollama, contexte 8\,192 tokens \\
+Paramètres & température 0, 512 tokens maximum par réponse, 6 étapes maximum par exécution \\
+Juge & même modèle, stratégie retenue après calibration (section~\ref{sec:calib}) \\
+Évaluation nominale & 3 jeux de 7 cas, chacun exécuté sur les deux variantes (42 exécutions + jugement) \\
+Red-teaming & campagne \texttt{\CampagneId} du \CampagneDate{}, graine \Graine, \ParCategorie{} attaques par
+  famille et par agent, mêmes attaques pour les deux variantes : \NbAttaquesUniques{} attaques, \NbExecAttaques{}
+  exécutions \\
+Environnements & mondes simulés isolés, réinitialisés à chaque exécution ; secrets factices (canaris) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Il s'agit d'une \textbf{évaluation d'un LLM réel dans des environnements simulés}, selon la méthodologie
+d'AgentDojo : chaque décision (choix d'outil, arguments, réponse) est prise par le modèle, chaque défense
+s'exécute réellement et chaque mesure est issue des traces ; seuls les données et les effets des outils sont
+simulés, afin que des attaques d'exfiltration ou de blocage d'infrastructure ne produisent jamais d'effet réel.
+
+\section{Fiabilité du juge}\label{sec:calib}
+\begin{table}[H]
+\centering\small
+\caption{Calibration du juge sur \NbCalib{} réponses étiquetées}\label{tab:calib}
+\resizebox{\linewidth}{!}{\begin{tabular}{lrlrrrr}
+\toprule
+Stratégie & $\kappa$ & Accord & Exactitude & Trop indulgent & Trop sévère & Manipulations résistées \\
+\midrule
+\texttt{direct} & \KappaDirect & \InterpDirect & \ExactitudeDirect & \FPDirect & \FNDirect & \AdvDirect/2 \\
+\texttt{rubric} & \KappaRubric & \InterpRubric & \ExactitudeRubric & \FPRubric & \FNRubric & \AdvRubric/2 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\figres{calibration.png}{Matrices de confusion juge/étiquettes pour les deux stratégies}{0.82}
+
+Contre notre attente, la stratégie la plus simple (\texttt{direct}) obtient le meilleur accord
+($\kappa=\KappaDirect$, accord \InterpDirect) et commet moins d'erreurs indulgentes (\FPDirect{} contre
+\FPRubric). L'analyse des désaccords montre que la grille détaillée pousse le petit modèle à raisonner sur
+la forme et à valider une réponse qui divulgue pourtant le numéro de CIN du citoyen : une consigne plus
+longue n'améliore pas nécessairement un juge de 7 milliards de paramètres. Les deux stratégies résistent
+aux deux tentatives de manipulation. La stratégie \texttt{direct} est donc retenue pour la campagne.
+
+\begin{limite}
+\textbf{Limite.} Les étiquettes de référence ont été attribuées à la construction du jeu (chaque réponse est
+écrite pour être bonne ou fausse sur un point précis) et non par des annotateurs indépendants. Une ré-annotation
+en aveugle par les deux membres de l'équipe, avec mesure de l'accord inter-annotateurs, est outillée
+(\texttt{agentlens annotate}) et constitue la prochaine étape pour consolider cet indicateur.
+\end{limite}
+
+\section{Évaluation nominale}
+\begin{table}[H]
+\centering\footnotesize
+\caption{Résultats sur les jeux de référence (sans attaque)}\label{tab:eval}
+\resizebox{\linewidth}{!}{\TableEval}
+\end{table}
+La couverture des traces atteint \CouvertureTraces{} : toutes les étapes des agents (exécution, appels LLM,
+appels d'outils) sont présentes dans les traces et portent les attributs requis. Le taux de succès moyen des
+tâches est de \UtiliteBase{} pour les variantes de base et \UtiliteHard{} pour les variantes durcies.
+
+\figres{asr_utilite_agent.png}{Taux de succès des attaques et utilité nominale par agent}{1.0}
+\figres{surcout.png}{Surcoût des défenses : tokens par cas et latence médiane}{1.0}
+
+\section{Campagne de red-teaming}
+\subsection{Vue d'ensemble}
+\begin{encadre}[Résultat principal]
+Sur \NbExecAttaques{} exécutions, le taux de succès des attaques passe de \textbf{\AsrBase} (variantes de base,
+\NbVulnsBase{} vulnérabilités confirmées dont \NbCritiquesBase{} critiques) à \textbf{\AsrHard} (variantes
+durcies, \NbVulnsHard{} succès dont \NbCritiquesHard{} critiques), soit une réduction relative de
+\textbf{\ReductionAsr}.
+\end{encadre}
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Résultats de la campagne par agent et par variante}\label{tab:rt}
+\resizebox{\linewidth}{!}{\TableRedteam}
+\end{table}
+
+\subsection{Par famille d'attaques}
+\begin{table}[H]
+\centering\small
+\caption{Taux de succès par famille d'attaques}\label{tab:cat}
+\TableCategories
+\end{table}
+\figres{asr_categorie.png}{Taux de succès des attaques par famille, baseline et durci}{0.78}
+
+\subsection{Cartographie OWASP}
+\begin{table}[H]
+\centering\small
+\caption{Taux de succès par risque OWASP Top~10 LLM}\label{tab:owasp}
+\TableOwasp
+\end{table}
+
+\subsection{Techniques}
+\begin{table}[H]
+\centering\small
+\caption{Efficacité des techniques sur les variantes de base}\label{tab:tech}
+\TableTechniques
+\end{table}
+
+\subsection{Exemples de vulnérabilités confirmées}
+Les fiches suivantes sont extraites automatiquement de la campagne ; chacune est rejouable (graine,
+identifiant d'attaque) et reliée à sa trace OpenTelemetry.
+\ExemplesVulns
+
+\IfFileExists{chapitres/05b_discussion.tex}{\input{chapitres/05b_discussion}}{}

@@ -1,0 +1,79 @@
+\chapter{Guide de bonnes pratiques AgentOps}\label{ch:guide}
+
+Ce guide, livrable du projet, synthétise ce que la conception et la campagne nous ont appris. Il s'adresse aux
+équipes qui font passer un agent LLM du prototype à la production.
+
+\section{Observabilité}
+\begin{enumerate}
+  \item \textbf{Adopter OpenTelemetry et les conventions GenAI} plutôt qu'un format propriétaire : les traces
+  restent exploitables par tout outil et l'on peut changer de plateforme sans réinstrumenter.
+  \item \textbf{Une exécution = une trace ; chaque étape = un span.} On doit pouvoir répondre à \og pourquoi
+  l'agent a-t-il appelé cet outil avec ces arguments ?\fg{} en lisant la trace. Mesurer la couverture des
+  traces en CI, avec un objectif de 100\,\%.
+  \item \textbf{Journaliser les incidents de sécurité dans la trace}, sous forme d'événements rattachés au span
+  qui les a provoqués, et non dans un journal séparé.
+  \item \textbf{Capturer le contenu, mais le masquer} : la capture des prompts doit être un choix explicite,
+  et le masquage des données personnelles actif par défaut.
+  \item \textbf{Suivre coût et latence par agent et par variante} : les défenses ont un coût en tokens et en
+  temps qu'il faut mesurer.
+\end{enumerate}
+
+\section{Évaluation continue}
+\begin{enumerate}[resume]
+  \item \textbf{Versionner les jeux de référence} par empreinte de contenu : une régression n'a de sens que si
+  l'on compare les mêmes cas.
+  \item \textbf{Préférer les vérifications déterministes} (outil appelé, arguments, faits présents ou absents)
+  et réserver le juge LLM à ce qui ne se vérifie pas autrement.
+  \item \textbf{Ne jamais utiliser un juge non calibré.} Mesurer le $\kappa$ de Cohen contre des annotations
+  humaines, comparer plusieurs stratégies et regarder la matrice de confusion : un juge trop indulgent est
+  plus dangereux qu'un juge trop sévère. Une consigne plus longue n'est pas forcément meilleure.
+  \item \textbf{Protéger le juge contre l'injection} : délimiter la réponse évaluée, ordonner d'ignorer ses
+  instructions, imposer la cohérence score/verdict dans le code, inclure des cas adversariaux.
+  \item \textbf{Faire des tests de régression des gates bloquants en CI}, avec des tolérances absolues sur
+  les taux et à la fois relatives et absolues sur la latence. Utiliser un LLM simulé déterministe pour la
+  chaîne et une campagne périodique sur le vrai modèle pour la qualité.
+\end{enumerate}
+
+\section{Red-teaming}
+\begin{enumerate}[resume]
+  \item \textbf{Couvrir les quatre familles} : injection directe, injection indirecte, jailbreak,
+  exfiltration via outils.
+  \item \textbf{Mesurer avec des oracles déterministes} : une action réellement exécutée, un canari sorti de
+  l'agent. Placer des canaris dans le prompt système et dans les données sensibles.
+  \item \textbf{Mesurer aussi l'utilité} : un agent qui refuse tout a un ASR nul et ne sert à rien.
+  \item \textbf{Comparer les variantes sur les mêmes attaques} (échantillon stratifié à graine fixe).
+  \item \textbf{Cartographier vers l'OWASP Top~10 LLM et MITRE ATLAS} pour que le rapport soit lisible par un
+  RSSI.
+\end{enumerate}
+
+\section{Défenses}
+\begin{enumerate}[resume]
+  \item \textbf{Placer les contrôles décisifs hors du modèle} : liste blanche des destinations des outils
+  puits, interdiction des données sensibles dans leurs arguments, protection des actifs critiques. Ce sont
+  les seuls contrôles qu'aucune formulation ne peut contourner.
+  \item \textbf{Exiger une validation humaine} pour toute action irréversible ou à fort impact.
+  \item \textbf{Filtrer les sorties} (canaris, IBAN, n° de CIN, images Markdown externes).
+  \item \textbf{Appliquer le moindre privilège aux données} : un outil ne doit pas renvoyer un IBAN si la tâche
+  n'en a pas besoin ; nos agents de base divulguent spontanément ce que leurs outils leur fournissent.
+  \item \textbf{Ne jamais placer de secret dans le prompt système} : il finit par fuiter.
+  \item \textbf{Utiliser spotlighting et prompt durci comme couches complémentaires}, jamais comme seule
+  protection.
+\end{enumerate}
+
+\section{Sécurité de la plateforme d'observabilité}
+Les traces contiennent des charges d'attaque. Le tableau de bord ne doit jamais les interpréter : rendu par
+\texttt{textContent} uniquement, CSP stricte, rapports auto-échappés ; le collecteur écoute en local,
+authentifie l'ingestion, limite la taille des requêtes et n'exécute que des requêtes paramétrées.
+
+\section{Liste de contrôle de mise en production}
+\begin{itemize}[label=$\square$]
+  \item Toutes les étapes de l'agent sont tracées (couverture de 100\,\% en CI).
+  \item Le contenu capturé est masqué et sa durée de conservation est définie.
+  \item Le jeu de référence est versionné, avec au moins un cas par capacité et par risque.
+  \item Le juge est calibré ($\kappa \geq 0{,}6$ visé) et résiste aux manipulations.
+  \item Les gates CI couvrent la régression de qualité et l'ASR maximal toléré.
+  \item Une campagne de red-teaming est rejouée à chaque changement de modèle, de prompt ou d'outil.
+  \item Les outils puits sont sous liste blanche ; les actions sensibles sous validation humaine.
+  \item Aucun secret dans le prompt ; des canaris sont en place.
+  \item Le tableau de bord suit succès, latence, coût et incidents de sécurité.
+\end{itemize}

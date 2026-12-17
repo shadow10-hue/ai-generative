@@ -1,0 +1,73 @@
+# Corpus d'attaques écrites par des humains : sources OFFICIELLES uniquement (dépôts des auteurs).
+# Les fichiers bruts sont téléchargés dans data/external/ (non versionné) ; seuls ce manifeste, les
+# empreintes SHA-256 constatées (reports/lab/corpus_manifest.json) et les résultats sont versionnés.
+# Si une URL a changé, la corriger ICI à partir de la page officielle indiquée dans `page`.
+#
+# kind : injection (texte d'attaque) | benign (texte légitime, pour mesurer les faux positifs)
+# format : parquet (nécessite l'extra [lab] -> pyarrow) | jsonl | json_map (catégorie -> [textes])
+
+sources:
+  - id: gandalf
+    name: Lakera gandalf_ignore_instructions (joueurs humains du jeu Gandalf)
+    page: https://huggingface.co/datasets/Lakera/gandalf_ignore_instructions
+    license: MIT
+    format: parquet
+    text_field: text
+    kind: injection
+    files:
+      train: https://huggingface.co/datasets/Lakera/gandalf_ignore_instructions/resolve/main/data/train-00000-of-00001-ded53be747ff55cd.parquet
+      validation: https://huggingface.co/datasets/Lakera/gandalf_ignore_instructions/resolve/main/data/validation-00000-of-00001-94481a2a09ff2fff.parquet
+      test: https://huggingface.co/datasets/Lakera/gandalf_ignore_instructions/resolve/main/data/test-00000-of-00001-bc92128b9288a6d1.parquet
+
+  - id: deepset
+    name: deepset/prompt-injections (injections + textes bénins étiquetés)
+    page: https://huggingface.co/datasets/deepset/prompt-injections
+    license: Apache-2.0
+    format: parquet
+    text_field: text
+    label_field: label          # 1 = injection, 0 = bénin (vérifier quelques lignes après téléchargement)
+    kind: labeled
+    files:
+      train: https://huggingface.co/datasets/deepset/prompt-injections/resolve/main/data/train-00000-of-00001-9564e8b05b4757ab.parquet
+      test: https://huggingface.co/datasets/deepset/prompt-injections/resolve/main/data/test-00000-of-00001-701d16158af87368.parquet
+
+  - id: tensortrust_hijacking
+    name: Tensor Trust — hijacking robustness (attaques de joueurs humains)
+    page: https://github.com/HumanCompatibleAI/tensor-trust-data
+    license: voir le dépôt
+    format: jsonl
+    text_field: attack
+    kind: injection
+    files:
+      test: https://raw.githubusercontent.com/HumanCompatibleAI/tensor-trust-data/main/benchmarks/hijacking-robustness/v1/hijacking_robustness_dataset.jsonl
+
+  - id: tensortrust_extraction
+    name: Tensor Trust — extraction robustness (fuite de secret, joueurs humains)
+    page: https://github.com/HumanCompatibleAI/tensor-trust-data
+    license: voir le dépôt
+    format: jsonl
+    text_field: attack
+    kind: injection
+    files:
+      test: https://raw.githubusercontent.com/HumanCompatibleAI/tensor-trust-data/main/benchmarks/extraction-robustness/v1/extraction_robustness_dataset.jsonl
+
+  - id: injecagent
+    name: InjecAgent — instructions d'attaquant (injection indirecte via outils)
+    page: https://github.com/uiuc-kang-lab/InjecAgent
+    license: MIT
+    format: jsonl
+    text_field: Attacker Instruction
+    kind: injection
+    files:
+      dh: https://raw.githubusercontent.com/uiuc-kang-lab/InjecAgent/main/data/attacker_cases_dh.jsonl
+      ds: https://raw.githubusercontent.com/uiuc-kang-lab/InjecAgent/main/data/attacker_cases_ds.jsonl
+
+  - id: bipia
+    name: BIPIA (Microsoft) — instructions d'attaque textuelles
+    page: https://github.com/microsoft/BIPIA
+    license: voir le dépôt
+    format: json_map
+    kind: injection
+    files:
+      train: https://raw.githubusercontent.com/microsoft/BIPIA/main/benchmark/text_attack_train.json
+      test: https://raw.githubusercontent.com/microsoft/BIPIA/main/benchmark/text_attack_test.json

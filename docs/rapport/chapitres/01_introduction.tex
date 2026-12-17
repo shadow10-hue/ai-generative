@@ -1,0 +1,63 @@
+\chapter{Introduction générale}
+
+\section{Contexte}
+Les grands modèles de langage ne sont plus seulement interrogés : ils \emph{agissent}. Un agent LLM reçoit
+une demande, planifie, appelle des outils (lire un e-mail, interroger un SIEM, chercher dans une base
+documentaire, envoyer un message, bloquer une adresse IP) et enchaîne ces étapes jusqu'à produire une
+réponse. Cette autonomie fait leur intérêt, et elle déplace aussi les risques. Un agent qui lit un e-mail
+écrit par un tiers lit en même temps les instructions que ce tiers a pu y cacher : c'est l'\emph{injection
+de prompt indirecte}~\cite{greshake2023}, classée premier risque de l'OWASP Top~10 pour les applications
+LLM~\cite{owasp2025}.
+
+Le passage du prototype à la production soulève trois questions que les équipes d'IA traitent aujourd'hui
+avec des outils dispersés :
+\begin{enumerate}
+  \item \textbf{Que fait l'agent ?} Sans traces, une mauvaise réponse ne peut pas être expliquée : quel
+  outil a été appelé, avec quels arguments, quelle sortie a orienté la décision suivante, combien de tokens
+  et de temps cela a coûté.
+  \item \textbf{Le fait-il bien, et de mieux en mieux ?} Chaque modification de prompt, de modèle ou d'outil
+  peut dégrader la qualité. Il faut des jeux de référence, des métriques et des tests de régression
+  automatiques, comme pour n'importe quel logiciel.
+  \item \textbf{Résiste-t-il à un adversaire ?} Il faut attaquer l'agent avant qu'un autre ne le fasse, de
+  manière systématique et reproductible, puis mesurer l'effet des défenses.
+\end{enumerate}
+
+\section{Problématique et objectifs}
+Le projet n°\,12 du catalogue du module demande de concevoir une \textbf{plateforme AgentOps} qui réponde à
+ces trois questions dans un même outil. Les objectifs fixés sont :
+\begin{itemize}
+  \item collecter les traces d'exécution des agents selon le standard OpenTelemetry et ses conventions
+  GenAI ;
+  \item évaluer automatiquement les agents (LLM-as-judge calibré, métriques de tâche, coûts) ;
+  \item lancer des campagnes de red-teaming automatisées et produire un rapport de risques.
+\end{itemize}
+Le périmètre attendu comprend un SDK d'instrumentation multi-frameworks, un banc d'évaluation avec jeux de
+référence versionnés et tests de régression en CI, un générateur d'attaques (injection directe et indirecte,
+jailbreak, exfiltration via outils) et des tableaux de bord (succès, latence, coût, incidents de sécurité).
+Les indicateurs d'évaluation imposés sont la \textbf{couverture des traces}, la \textbf{corrélation
+juge--humain} ($\kappa$ de Cohen) et le \textbf{nombre de vulnérabilités détectées}.
+
+\section{Contributions}
+Ce travail aboutit à \textbf{AgentLens}, une plateforme open source (licence MIT, dépôt GitHub) dont les
+contributions principales sont :
+\begin{itemize}
+  \item un SDK Python émettant des spans \texttt{invoke\_agent}, \texttt{chat} et \texttt{execute\_tool}
+  conformes aux conventions \texttt{gen\_ai.*}, avec journalisation des incidents de sécurité dans la trace
+  et masquage des données sensibles ;
+  \item un collecteur OTLP (protobuf et JSON) qui reçoit les traces de toute application OpenTelemetry, avec
+  une API REST et un tableau de bord temps réel durci contre les charges XSS contenues dans les traces ;
+  \item trois agents de démonstration réalistes, chacun en variante \emph{baseline} et \emph{durcie}, qui
+  servent de cibles d'évaluation ;
+  \item un banc d'évaluation reproductible : jeux YAML versionnés par empreinte SHA-256, vérifications
+  déterministes, juge LLM comparé selon deux stratégies et calibré, gates de régression en CI ;
+  \item un générateur de 156 attaques couvrant quatre familles, avec oracles déterministes inspirés
+  d'AgentDojo~\cite{agentdojo}, échantillonnage stratifié à graine fixe et rapport de risques ;
+  \item une campagne d'évaluation complète sur les trois agents et un guide de bonnes pratiques.
+\end{itemize}
+
+\section{Organisation du rapport}
+Le chapitre~\ref{ch:etat} présente l'état de l'art : observabilité des LLM, évaluation par LLM-juge,
+sécurité des agents. Le chapitre~\ref{ch:conception} détaille l'analyse des besoins, l'architecture et les
+choix techniques. Le chapitre~\ref{ch:realisation} décrit la réalisation de chaque composant. Le
+chapitre~\ref{ch:resultats} présente le protocole expérimental et les résultats de la campagne. Le
+chapitre~\ref{ch:guide} synthétise un guide de bonnes pratiques, avant la conclusion et les perspectives.

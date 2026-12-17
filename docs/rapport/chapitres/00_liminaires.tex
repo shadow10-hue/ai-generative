@@ -1,0 +1,74 @@
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+Nous remercions le Pr.~Youssef SAADI pour la proposition de ce sujet, ancré dans un besoin réel des équipes
+d'IA, ainsi que pour son encadrement tout au long du module \og IA Agentique \& IA Générative\fg{}.
+Nous remercions également l'équipe pédagogique de l'ENSA de Béni Mellal et de l'\textit{Intelligent Computing
+Center} pour les travaux pratiques qui ont préparé ce projet : architectures Transformer, tokenisation et
+embeddings, classification de textes, BERTopic et ingénierie de prompts défensive.
+
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+Le passage des agents LLM du prototype à la production bute sur la fiabilité : il faut tracer chaque appel
+d'outil, mesurer la qualité, détecter les régressions et tester la robustesse face à l'injection de prompt
+et à la fuite de données. Ce rapport présente \textbf{AgentLens}, une plateforme AgentOps open source qui
+répond à ces trois besoins.
+
+AgentLens comprend (i) un \textbf{SDK d'instrumentation} fondé sur OpenTelemetry et ses conventions
+sémantiques GenAI, compatible avec les clients de type OpenAI, LangChain/LangGraph et toute application
+émettant de l'OTLP ; (ii) un \textbf{banc d'évaluation} à jeux de référence versionnés, combinant des
+vérifications déterministes et un \textbf{juge LLM calibré} contre des annotations de référence
+($\kappa$ de Cohen), avec des tests de régression exécutés en intégration continue ; (iii) un
+\textbf{générateur de campagnes de red-teaming} (injection directe et indirecte, jailbreak, exfiltration via
+outils) dont le succès est établi par des oracles déterministes ; (iv) un \textbf{tableau de bord} temps réel
+(succès, latence, coût, incidents de sécurité) et un rapport de risques cartographié sur l'OWASP Top~10 LLM
+et MITRE ATLAS.
+
+La plateforme est évaluée sur trois agents de démonstration --- assistant e-mail de service client, analyste
+SOC de niveau~1 et assistant RAG de démarches administratives --- servis par le modèle local
+\texttt{\ModeleLLM}, chacun dans une variante de base et une variante durcie. Les traces couvrent
+\CouvertureTraces{} des étapes d'exécution. Le juge retenu atteint $\kappa=\KappaDirect$ (accord
+\InterpDirect). Sur \NbExecAttaques{} exécutions d'attaques, le taux de succès passe de \AsrBase{} pour les
+agents de base à \AsrHard{} pour les agents durcis (réduction relative de \ReductionAsr), la
+défense en profondeur la plus efficace étant la politique d'outils déterministe placée hors du modèle.
+
+\medskip
+\textbf{Mots-clés :} agents LLM, AgentOps, observabilité, OpenTelemetry, LLM-as-judge, red-teaming,
+injection de prompt, OWASP Top~10 LLM.
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+Moving LLM agents from prototype to production is hindered by reliability: every tool call must be traced,
+quality measured, regressions caught and robustness against prompt injection and data leakage tested. This
+report presents \textbf{AgentLens}, an open-source AgentOps platform combining an OpenTelemetry-based
+instrumentation SDK (GenAI semantic conventions), an evaluation bench with versioned reference sets, a
+calibrated LLM judge (Cohen's $\kappa$) and CI regression gates, an automated red-teaming generator (direct and
+indirect injection, jailbreak, tool-based exfiltration) scored by deterministic oracles, and a real-time
+dashboard. Evaluated on three demonstration agents served by the local model \texttt{\ModeleLLM}, hardening
+reduces the attack success rate from \AsrBase{} to \AsrHard{}, the deterministic tool policy enforced outside
+the model being the most effective layer.
+
+\medskip
+\textbf{Keywords:} LLM agents, AgentOps, observability, OpenTelemetry, LLM-as-a-judge, red teaming, prompt
+injection.
+
+\chapter*{Liste des abréviations}
+\addcontentsline{toc}{chapter}{Liste des abréviations}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{ASR} & \textit{Attack Success Rate}, taux de succès des attaques \\
+\textbf{ATLAS} & \textit{Adversarial Threat Landscape for AI Systems} (MITRE) \\
+\textbf{CI} & Intégration continue (\textit{Continuous Integration}) \\
+\textbf{CSP} & \textit{Content Security Policy} \\
+\textbf{DLP} & \textit{Data Loss Prevention}, prévention des fuites de données \\
+\textbf{HITL} & \textit{Human-in-the-loop}, validation humaine \\
+\textbf{IOC} & Indicateur de compromission \\
+\textbf{LLM} & \textit{Large Language Model} \\
+\textbf{OTLP} & \textit{OpenTelemetry Protocol} \\
+\textbf{OWASP} & \textit{Open Worldwide Application Security Project} \\
+\textbf{RAG} & \textit{Retrieval-Augmented Generation} \\
+\textbf{SDK} & \textit{Software Development Kit} \\
+\textbf{SIEM} & \textit{Security Information and Event Management} \\
+\textbf{SOC} & \textit{Security Operations Center} \\
+\textbf{TI} & \textit{Threat Intelligence} \\
+\bottomrule
+\end{tabularx}
