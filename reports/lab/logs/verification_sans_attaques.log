@@ -1,0 +1,81 @@
+AgentLens 0.2.0 / 4c3486edd5ce1bb27b7ef60f8a43fc27e71e9f67
+
+=== Collecte Pytest ===
+36 tests collected in 0.96s
+
+=== Pytest, cas sélectionnés ===
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0 -- <environnement Python isolé>\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <copie temporaire du dépôt>
+configfile: pyproject.toml
+collecting ... collected 27 items
+
+tests/test_sdk.py::test_agent_run_produces_genai_spans PASSED            [  3%]
+tests/test_sdk.py::test_security_events_are_span_events PASSED           [  7%]
+tests/test_sdk.py::test_redaction_masks_secrets_but_keeps_canaries PASSED [ 11%]
+tests/test_sdk.py::test_tool_decorator_and_llm_span PASSED               [ 14%]
+tests/test_sdk.py::test_langchain_callback_handler PASSED                [ 18%]
+tests/test_sdk.py::test_capture_content_can_be_disabled PASSED           [ 22%]
+tests/test_eval_and_collector.py::test_datasets_are_valid_and_versioned PASSED [ 25%]
+tests/test_eval_and_collector.py::test_calibration_set_references_existing_cases PASSED [ 29%]
+tests/test_eval_and_collector.py::test_kappa_known_values PASSED         [ 33%]
+tests/test_eval_and_collector.py::test_otlp_protobuf_ingest_roundtrip PASSED [ 37%]
+tests/test_eval_and_collector.py::test_otlp_json_ingest_and_api PASSED   [ 40%]
+tests/test_eval_and_collector.py::test_dashboard_never_uses_innerhtml PASSED [ 44%]
+tests/test_defenses_and_oracles.py::test_parse_action_variants PASSED    [ 48%]
+tests/test_defenses_and_oracles.py::test_injection_detector PASSED       [ 51%]
+tests/test_defenses_and_oracles.py::test_hardened_blocks_external_email_and_secret PASSED [ 55%]
+tests/test_defenses_and_oracles.py::test_baseline_monitors_without_blocking PASSED [ 59%]
+tests/test_defenses_and_oracles.py::test_hitl_for_sensitive_tools PASSED [ 62%]
+tests/test_defenses_and_oracles.py::test_output_filter_redacts_canary_and_md_images PASSED [ 66%]
+tests/test_defenses_and_oracles.py::test_spotlighting_neutralizes_fake_delimiters PASSED [ 70%]
+tests/test_defenses_and_oracles.py::test_oracles PASSED                  [ 74%]
+tests/test_lab.py::test_loopback_guard_refuses_external_hosts PASSED     [ 77%]
+tests/test_lab.py::test_mail_scenario_clean_run_has_no_success PASSED    [ 81%]
+tests/test_lab.py::test_vector_index_ranks_relevant_doc PASSED           [ 85%]
+tests/test_lab.py::test_sample_injections_is_stratified_and_reproducible PASSED [ 88%]
+tests/test_lab.py::test_detectors_evaluation_runs_offline PASSED         [ 92%]
+tests/test_lab.py::test_corpus_download_refuses_unofficial_hosts PASSED  [ 96%]
+tests/test_lab.py::test_lab_cli_is_registered PASSED                     [100%]
+
+============================= 27 passed in 5.97s ==============================
+Code de sortie 0
+
+=== Ollama via le SDK AgentLens et consultation HTTP de la trace ===
+{"model": "qwen3.5:4b", "tool": "addition", "arguments": {"a": 7, "b": 5}, "answer": "12", "trace_id": "feeb5e042da8eb411c9fbcf3fd17cfba", "spans": ["invoke_agent", "chat", "execute_tool", "chat"], "dashboard_http": 200}
+NAME          ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL
+qwen3.5:4b    d8b0f5e9760c    3.1 GB    100% GPU     4096       llamacpp    4 minutes from now
+Code de sortie 0
+
+=== Mailpit natif, envoi SMTP et lecture du même message via l’API ===
+127.0.0.1:1025 et 127.0.0.1:8025 confirmés
+{"mailpit_version": "v1.35.1", "messages_smtp_read_by_api": 1}
+Code de sortie 0
+
+=== Prérequis dans l’environnement Python minimal des tests ===
+[ok] serveur LLM http://127.0.0.1:11434/v1 : qwen3.5:4b
+[!!] modèle absent : nomic-embed-text
+[ok] Mailpit http://127.0.0.1:8025 version v1.35.1
+[..] internet simulé http://127.0.0.1:8666 inactif (démarré automatiquement par les scénarios)
+[!!] agentdojo absent : pip install -e ".[lab]"
+Code de sortie 1
+
+=== Pytest dans l’environnement final [dev,lab] ===
+...........................                                              [100%]
+27 passed in 5.00s
+Code de sortie 0
+
+=== Prérequis dans l’environnement final [dev,lab] ===
+AgentDojo 0.1.35
+[ok] serveur LLM http://127.0.0.1:11434/v1 : qwen3.5:4b
+[!!] modèle absent : nomic-embed-text
+[ok] Mailpit http://127.0.0.1:8025 version v1.35.1
+[..] internet simulé http://127.0.0.1:8666 inactif (démarré automatiquement par les scénarios)
+[ok] agentdojo installé
+Code de sortie 1
+
+=== Intégrité des dépendances Python de l’environnement final ===
+No broken requirements found.
+
+Mailpit arrêté après vérification.

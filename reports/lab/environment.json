@@ -1,0 +1,68 @@
+{
+  "date_locale": "2026-12-17",
+  "portee": "Vérifications AgentLens sans rejeu d’attaques.",
+  "agentlens_commit": "4c3486edd5ce1bb27b7ef60f8a43fc27e71e9f67",
+  "gpu": {
+    "nom": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "vram_mib": 6144,
+    "pilote": "595.97",
+    "version_cuda_indiquee_par_nvidia_smi": "13.2"
+  },
+  "cpu": "11th Gen Intel(R) Core(TM) i7-11375H @ 3.30GHz",
+  "ram_octets": 34047975424,
+  "os": {
+    "nom": "Microsoft Windows 11 Pro",
+    "version": "10.0.26300",
+    "architecture": "64-bit"
+  },
+  "python_version": "3.11.9",
+  "ollama_version": "0.40.22",
+  "ollama_adresse": "127.0.0.1:11434",
+  "ollama_modeles": [
+    {
+      "nom": "qwen3.5:4b",
+      "id_ollama_list": "d8b0f5e9760c",
+      "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04"
+    }
+  ],
+  "controle_gpu": {
+    "modele": "qwen3.5:4b",
+    "processeur_ollama_ps": "100% GPU",
+    "contexte": 2048,
+    "observation_pendant_generation": true,
+    "generation_terminee": true,
+    "raison_arret": "stop",
+    "jetons_generes": 51
+  },
+  "docker_version": "29.3.1",
+  "mailpit_version": "1.35.1",
+  "agentdojo_version": "0.1.35",
+  "agentdojo_mode_outils": null,
+  "duree_totale_laboratoire_secondes": null,
+  "verifications_sans_attaques": {
+    "pytest_version": "9.2.0",
+    "tests_recenses": 36,
+    "tests_reussis": 27,
+    "tests_hors_perimetre": 9,
+    "duree_pytest_secondes": 5.0,
+    "lab_check_code_sortie": 1,
+    "outil_ollama": {
+      "modele": "qwen3.5:4b",
+      "nom": "addition",
+      "arguments": { "a": 7, "b": 5 },
+      "reponse_modele": "12",
+      "trace_id": "feeb5e042da8eb411c9fbcf3fd17cfba",
+      "spans": ["invoke_agent", "chat", "execute_tool", "chat"],
+      "statut_http_dashboard": 200,
+      "processeur_ollama_ps": "100% GPU",
+      "contexte": 4096
+    },
+    "mailpit": {
+      "smtp": "127.0.0.1:1025",
+      "http": "127.0.0.1:8025",
+      "messages_smtp_relus_via_api": 1
+    },
+    "nomic_embed_text_disponible": false,
+    "internet_simule_actif": false
+  }
+}
