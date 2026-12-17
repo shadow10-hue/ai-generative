@@ -25,7 +25,7 @@ dependencies = [
 [project.optional-dependencies]
 langchain = ["langchain-core>=0.3"]
 # Laboratoire réel : benchmark AgentDojo, lecture des corpus parquet, kNN sur embeddings
-lab = ["agentdojo>=0.1.35,<0.2", "pyarrow>=15", "numpy>=1.26"]
+lab = ["agentdojo>=0.1.35,<0.2", "pyarrow>=15", "numpy>=2.2.6"]
 # Vidéos de démonstration (Playwright + ffmpeg embarqué)
 video = ["playwright>=1.45", "imageio-ffmpeg>=0.5"]
 # Figures et export LaTeX du rapport
