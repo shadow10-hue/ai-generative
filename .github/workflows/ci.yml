@@ -51,7 +51,7 @@ jobs:
       - name: Gate red-teaming (ASR max 15 % sur la variante durcie)
         run: python -m agentlens redteam --llm mock --per-category 0 --max-asr 0.15 --report reports/ci_risk_report.html
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: agentlens-reports-py${{ matrix.python-version }}
@@ -69,7 +69,7 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: python -m agentlens eval --check-regression --out reports/nightly_eval.json
       - run: python -m agentlens redteam --per-category 4 --report reports/nightly_risk_report.html --max-asr 0.25
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: agentlens-nightly
